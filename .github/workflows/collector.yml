@@ -1,0 +1,34 @@
+name: AWOS Data Collector
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping-collector:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Eksekusi cron-collector via Chromium Headless
+        run: |
+          npm init -y
+          npm install playwright-core
+          npx playwright-core install chromium
+          node -e '
+            const { chromium } = require("playwright-core");
+            (async () => {
+              const browser = await chromium.launch({ headless: true });
+              const page = await browser.newPage();
+              await page.goto("https://awimonitoring.freedev.app/cron-collector.php?key=awos_samarinda_cron_2026", {
+                waitUntil: "networkidle",
+                timeout: 45000
+              });
+              await page.waitForTimeout(4000);
+              const text = await page.evaluate(() => document.body.innerText);
+              console.log("HASIL COLLECTOR:", text);
+              if (!text.includes("\"status\":\"success\"")) {
+                process.exit(1);
+              }
+              await browser.close();
+            })();
+          '
